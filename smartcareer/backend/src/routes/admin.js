@@ -1,0 +1,15 @@
+const express = require('express'); const r = express.Router()
+const { protect, authorize } = require('../middleware/auth')
+const User   = require('../models/User')
+const Career = require('../models/Career')
+const Job    = require('../models/Job')
+r.use(protect, authorize('admin'))
+r.get('/stats', async (_req, res) => {
+  const [users, careers, jobs] = await Promise.all([User.countDocuments(), Career.countDocuments(), Job.countDocuments()])
+  res.json({ success: true, stats: { users, careers, jobs } })
+})
+r.get('/users',  async (_req, res) => { const u = await User.find().select('-password').sort('-createdAt'); res.json({ success: true, users: u }) })
+r.post('/careers', async (req, res) => { const c = await Career.create(req.body); res.status(201).json({ success: true, career: c }) })
+r.put('/careers/:id', async (req, res) => { const c = await Career.findByIdAndUpdate(req.params.id, req.body, { new: true }); res.json({ success: true, career: c }) })
+r.post('/jobs', async (req, res) => { const j = await Job.create(req.body); res.status(201).json({ success: true, job: j }) })
+module.exports = r
